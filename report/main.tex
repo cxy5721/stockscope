@@ -1,0 +1,74 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper, left=2.0cm, right=2.0cm, top=2.3cm, bottom=2.3cm]{geometry}
+\usepackage{ctex}
+\usepackage{amsmath,amsfonts,graphicx,amssymb,bm,amsthm,mathrsfs,mathtools}
+\usepackage{fancyhdr}
+\usepackage{fontspec}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage[capitalize]{cleveref}
+\setlength{\emergencystretch}{3em}
+
+\definecolor{ink}{HTML}{1D2733}
+\definecolor{muted}{HTML}{5D6875}
+\lstset{
+  basicstyle=\small\ttfamily,
+  frame=single,
+  rulecolor=\color{black!15},
+  backgroundcolor=\color{black!3},
+  breaklines=true,
+  showstringspaces=false
+}
+
+\setmainfont{Palatino Linotype.ttf}
+\setCJKmainfont{SimSun.ttf}
+\punctstyle{kaiming}
+\renewcommand{\emph}[1]{{\kaishu #1}}
+
+\newcommand{\experiName}{股票行情查询前后端分离 Web 系统}
+\newcommand{\supervisor}{李润楠}
+\newcommand{\name}{陈馨宜}
+\newcommand{\studentNum}{2024212943}
+\newcommand{\class}{2024211602}
+\newcommand{\dateYear}{2026}
+\newcommand{\dateMonth}{12}
+\newcommand{\dateDay}{1}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE \bfseries 《\,自\,然\,语言\,处\,理\,》\,实践报告}
+\end{center}
+
+\begin{center}
+    \emph{实践名称}\underline{\makebox[24em][c]{\experiName}}
+    \emph{指导教师}\underline{\makebox[7em][c]{\supervisor}}\\[6pt]
+    \emph{姓名}\underline{\makebox[5em][c]{\name}}
+    \emph{学号}\underline{\makebox[9em][c]{\studentNum}}
+    \emph{班级}\underline{\makebox[7em][c]{\class}}
+    \emph{实践日期}\underline{\makebox[3em][c]{\dateYear}}\emph{年}%
+    \underline{\makebox[2em][c]{\dateMonth}}\emph{月}%
+    \underline{\makebox[2em][c]{\dateDay}}\emph{日}
+    \emph{成绩评定}\underline{\hspace{4em}}\\[4pt]
+    \rule{\textwidth}{0.2em}
+\end{center}
+
+\section{引言}
+
+本实践面向股票行情查询这一直观的金融数据场景，使用 Vibe Coding 快速搭建一套可运行的前后端分离 Web 系统，跑通「前端输入股票代码 $\rightarrow$ 后端接收并返回数据 $\rightarrow$ 前端展示」的完整链路。系统前端采用 React 与 Vite，后端采用 FastAPI，界面为暗黑金融风并遵循 Google Modern Web Guidance，最终部署到 Vercel 与 Render 免费托管平台。
+
+\section{方法}
+
+前端采用 React 18 与 Vite 5，通过 \texttt{GET /api/stock/\{code\}} 请求行情，开发环境由 Vite 将 \texttt{/api} 代理到本地 FastAPI（8000 端口），生产环境通过 \texttt{VITE\_API\_BASE\_URL} 指定后端地址。后端实现数据适配层：内置 AAPL、TSLA、NVDA、600519 等演示标的的 Mock 数据，未收录代码按哈希生成确定性行情；安装 akshare 后自动优先拉取真实行情，失败即回退 Mock，保证链路始终可用。界面使用深色背景与高对比数据排版，删除无助于操作的次要标签，使查询框与结果卡成为主要视觉结构；涨跌同时以箭头、正负号与颜色表达，并遵循颜色不单独表意、焦点可见、触控目标不小于 48px 等 Modern Web Guidance 规范。前后端分别通过 \texttt{render.yaml} 与 \texttt{vercel.json} 提供 Render 与 Vercel 的一键部署配置。
+
+\section{实验}
+
+本地分别启动 FastAPI 与 Vite 后，在浏览器输入 \texttt{AAPL} 查询。结果表明请求成功到达后端，返回状态码 200 与结构化 JSON，页面正确显示 Apple Inc.、价格、涨跌额、涨跌幅，以及今开、最高、最低、昨收、成交量、成交额与更新时间；输入 \texttt{600519} 返回贵州茅台（A 股，人民币计价），未知代码同样返回确定性行情而非报错。另通过 \texttt{/health} 接口验证后端进程状态，返回 \texttt{\{"status":"ok"\}}。前端 \texttt{npm run build} 与后端接口经 curl 验证均无报错，Vite 的 \texttt{/api} 代理与线上环境变量分别支持本地开发与生产部署。
+
+\section{结论}
+
+本实践完成了从股票代码输入到行情展示的前后端分离闭环，满足项目可启动、可访问、通信无报错的硬性要求。Mock 数据与真实行情适配层为后续接入正式数据源保留了清晰的接口边界，React、FastAPI、Vercel 与 Render 的组合提供了一条免费、可复用的最小实现路径；界面在兼顾暗黑金融审美的同时落实了 Modern Web Guidance 的可访问性要求。
+
+\end{document}
