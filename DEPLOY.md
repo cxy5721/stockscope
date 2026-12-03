@@ -42,18 +42,22 @@ cd stockscope && git branch -M main
 
 验证：访问 `https://stockscope-api.onrender.com/health`，应返回 `{"status":"ok"}`。
 
-## 2. Vercel 部署前端
+## 2. Render 部署前端（静态站点）
 
-1. 打开 https://vercel.com/new → Import 仓库 `stockscope`。
-2. Root Directory = `frontend`（框架自动识别 Vite）。
-3. 环境变量 `VITE_API_BASE_URL` = `https://stockscope-api.onrender.com`。
-4. **Deploy**，记下前端地址 `https://<your-app>.vercel.app`。
+方式 A（Blueprint）：仓库根目录 `render.yaml` 已同时定义后端与前端，Blueprint 会自动创建 `stockscope-frontend` 静态站点。
+
+方式 B（手动创建 Static Site）：
+
+1. **New → Static Site** → 连接仓库。
+2. Root Directory = `frontend`；Build Command = `npm ci && npm run build`；Publish Directory = `dist`。
+3. 环境变量 `VITE_API_BASE_URL` = 后端地址（如 `https://stockscope-api-xky3.onrender.com`）。
+4. **Create Static Site**，记下前端地址 `https://<你的前端>.onrender.com`。
 
 ## 3. 验证
 
-打开 `https://<your-app>.vercel.app`，输入 `AAPL`，应看到 Apple Inc. 的行情；输入 `600519` 应看到贵州茅台。
+打开 `https://<你的前端>.onrender.com`，输入 `AAPL`，应看到 Apple Inc. 的行情；输入 `600519` 应看到贵州茅台。
 
 ## 免费额度提示
 
-- Vercel Hobby 免费。
+- Render 静态站点免费（CDN 加速，无冷启动）。
 - Render 免费 Web Service 每月 750 小时，但 15 分钟无流量会休眠，首次访问冷启动约 30s–1min（耐心等首次加载即可）。

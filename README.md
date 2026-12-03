@@ -2,13 +2,19 @@
 
 前后端分离的股票行情查询演示项目：前端输入股票代码，FastAPI 后端返回行情，页面展示结果。完整跑通「输入 → 后端 → 展示」链路。
 
+## 线上地址
+
+- 前端：https://stockscope-frontend-3luu.onrender.com
+- 后端 API：https://stockscope-api-xky3.onrender.com （健康检查 `/health`）
+- 代码仓库：https://github.com/cxy5721/stockscope
+
 ## 技术栈
 
 | 层 | 技术 |
 | --- | --- |
 | 前端 | React 18 + Vite 5（暗黑金融风，遵循 Google Modern Web Guidance） |
 | 后端 | FastAPI + Uvicorn（数据适配层：Mock 为主 + 可选 akshare 真实行情） |
-| 部署 | Vercel（前端） + Render（后端） |
+| 部署 | Render（后端 Web Service + 前端静态站点，均免费） |
 
 ## 数据方案
 
@@ -43,20 +49,19 @@ npm run dev
 
 ## 部署
 
-### 后端 → Render
+仓库根目录的 [`render.yaml`](render.yaml) 是 Render Blueprint，同时定义后端与前端两个服务；在 Render 控制台 **New → Blueprint** 选择本仓库即可一键部署。
 
-仓库根目录的 [`render.yaml`](render.yaml) 是 Render Blueprint：在 Render 控制台 **New → Blueprint** 选择本仓库即可，或手动创建 Web Service（`backend` 为根目录，启动命令见 `backend/Procfile`）。环境变量：
+### 后端 → Render Web Service
 
-- `DATA_SOURCE`：`auto` / `mock` / `real`。
-- `FRONTEND_ORIGINS`（可选）：留空则默认允许所有来源跨域；如需限制，填 Vercel 前端地址（逗号分隔）。
+- 根目录 `backend`，运行时 Python，启动命令 `uvicorn app.main:app --host 0.0.0.0 --port $PORT`。
+- 环境变量：`DATA_SOURCE` = `auto` / `mock` / `real`；`FRONTEND_ORIGINS`（可选，留空则默认允许所有来源跨域）。
 
-### 前端 → Vercel
+### 前端 → Render 静态站点
 
-将 `frontend/` 作为项目根目录（框架自动识别 Vite），环境变量：
+- 根目录 `frontend`，构建命令 `npm ci && npm run build`，发布目录 `dist`。
+- 环境变量：`VITE_API_BASE_URL` = 后端地址（如 `https://stockscope-api-xky3.onrender.com`）。
 
-- `VITE_API_BASE_URL`：Render 后端地址（如 `https://stockscope-api.onrender.com`）。
-
-> 免费额度：Vercel Hobby 免费；Render 免费 Web Service 每月 750 小时，但 15 分钟无流量会休眠、首次访问冷启动约 30s–1min。
+> 免费额度：Render 静态站点免费；Render 免费 Web Service 每月 750 小时，但 15 分钟无流量会休眠、首次访问冷启动约 30s–1min。
 
 ## Modern Web Guidance
 
