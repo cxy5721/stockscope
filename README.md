@@ -47,8 +47,8 @@ npm run dev
 
 仓库根目录的 [`render.yaml`](render.yaml) 是 Render Blueprint：在 Render 控制台 **New → Blueprint** 选择本仓库即可，或手动创建 Web Service（`backend` 为根目录，启动命令见 `backend/Procfile`）。环境变量：
 
-- `FRONTEND_ORIGINS`：Vercel 前端地址（如 `https://xxx.vercel.app`），用于 CORS。
 - `DATA_SOURCE`：`auto` / `mock` / `real`。
+- `FRONTEND_ORIGINS`（可选）：留空则默认允许所有来源跨域；如需限制，填 Vercel 前端地址（逗号分隔）。
 
 ### 前端 → Vercel
 

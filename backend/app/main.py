@@ -10,16 +10,14 @@ from . import data
 
 app = FastAPI(title="StockScope API", version="1.0.0")
 
-_origins = os.getenv(
-    "FRONTEND_ORIGINS",
-    "http://localhost:5173,http://127.0.0.1:5173",
-)
-origins = [o.strip() for o in _origins.split(",") if o.strip()]
+# 公共只读接口，默认允许所有来源；如需限制，设置 FRONTEND_ORIGINS（逗号分隔）
+_origins = os.getenv("FRONTEND_ORIGINS", "").strip()
+origins = [o.strip() for o in _origins.split(",") if o.strip()] or ["*"]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )

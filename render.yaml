@@ -12,5 +12,6 @@ services:
     envVars:
       - key: DATA_SOURCE
         value: auto
-      - key: FRONTEND_ORIGINS
-        value: https://YOUR-VERCEL-APP.vercel.app
+      # 可选：限制允许跨域访问的前端来源（留空则默认允许所有来源）
+      # - key: FRONTEND_ORIGINS
+      #   value: https://your-app.vercel.app
