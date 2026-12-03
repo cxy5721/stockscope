@@ -1,0 +1,25 @@
+# 依赖
+node_modules/
+.venv/
+venv/
+
+# 构建产物
+dist/
+build/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 环境与本地配置
+.env
+.env.local
+.env.*.local
+
+# 系统与编辑器
+.DS_Store
+.idea/
+.vscode/
+
+# 日志
+*.log
+npm-debug.log*

@@ -1,0 +1,468 @@
+/* ==========================================================================
+   StockScope — 暗黑金融风主题
+   遵循 Google Modern Web Guidance：color-scheme 明暗令牌、颜色不单独表意、
+   焦点可见、48px 触控目标、逻辑属性、prefers-reduced-motion。
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* 表面与文字（深色为默认主题） */
+  --bg: #0a0e16;
+  --surface: #101726;
+  --surface-2: #0d1322;
+  --border: #1e293b;
+  --border-strong: #2c3a52;
+  --text: #e7eef7;
+  --text-muted: #8a99b0;
+
+  /* 强调与状态色 */
+  --accent: #4d9fff;
+  --accent-strong: #7ab8ff;
+  --green: #34d399;
+  --red: #f87171;
+  --focus-ring: #5db2ff;
+
+  --radius: 14px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC",
+    sans-serif;
+  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
+    "Roboto Mono", monospace;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #eef1f6;
+  --surface: #ffffff;
+  --surface-2: #f5f7fb;
+  --border: #d8dee9;
+  --border-strong: #a9b6c9;
+  --text: #0f172a;
+  --text-muted: #5b6b82;
+
+  --accent: #2458d6;
+  --accent-strong: #1a46b0;
+  --green: #059669;
+  --red: #dc2626;
+  --focus-ring: #2458d6;
+}
+
+/* 基础 */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--text);
+  background-color: var(--bg);
+  background-image: radial-gradient(
+    1200px 600px at 50% -10%,
+    color-mix(in oklab, var(--accent) 12%, transparent),
+    transparent 60%
+  );
+}
+
+button,
+input {
+  font: inherit;
+}
+
+/* 可见性工具：视觉隐藏但保留在无障碍树 */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* ==========================================================================
+   顶部条（单行、紧凑，占高 < 12%）
+   ========================================================================== */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 3.5rem;
+  padding-inline: clamp(1rem, 4vw, 2rem);
+  border-bottom: 1px solid var(--border);
+  background-color: color-mix(in oklab, var(--bg) 82%, transparent);
+  backdrop-filter: saturate(140%) blur(10px);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.brand-mark {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  background: linear-gradient(135deg, var(--accent), var(--green));
+}
+
+.brand-name {
+  font-variant-numeric: tabular-nums;
+}
+
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+/* ==========================================================================
+   主舞台
+   ========================================================================== */
+.stage {
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 6vh, 3.5rem) clamp(1rem, 4vw, 2rem) 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* ==========================================================================
+   查询区
+   ========================================================================== */
+.lookup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.lookup-form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.lookup-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.lookup-form input::placeholder {
+  color: var(--text-muted);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.lookup-form input:user-invalid {
+  border-color: var(--red);
+}
+
+.submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 52px;
+  padding-inline: 1.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.submit:hover {
+  background: var(--accent-strong);
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* 示例代码（无标签，布局自明） */
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip {
+  min-height: 2.25rem;
+  padding-inline: 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.chip:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+
+.field-error {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--red);
+  font-size: 0.875rem;
+}
+
+/* ==========================================================================
+   结果区
+   ========================================================================== */
+.result {
+  min-height: 2rem;
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 2rem 1rem;
+  color: var(--text-muted);
+  justify-content: center;
+}
+
+.state.is-error {
+  color: var(--red);
+}
+
+.spinner {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* 行情卡片 */
+.quote {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 1.25rem 1.25rem 1rem;
+  box-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.5);
+}
+
+.quote-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ticker {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.name {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+.code {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.badge {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.src {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.src.is-mock {
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.src.is-realtime {
+  color: var(--green);
+  border: 1px solid currentColor;
+}
+
+.quote-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-block: 1rem 0.25rem;
+}
+
+.price {
+  font-family: var(--font-mono);
+  font-size: clamp(2.25rem, 8vw, 3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.delta svg {
+  flex: none;
+}
+
+/* 颜色不单独表意：涨跌同时用箭头 + 正负号 */
+.delta.up {
+  color: var(--green);
+}
+
+.delta.down {
+  color: var(--red);
+}
+
+.quote[data-market='A股'] .delta.up {
+  color: var(--red); /* A股：红涨 */
+}
+
+.quote[data-market='A股'] .delta.down {
+  color: var(--green); /* A股：绿跌 */
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin: 1.25rem 0 0;
+}
+
+.stat {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.stat dt {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.stat dd {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.quote-foot {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+/* ==========================================================================
+   焦点与交互
+   ========================================================================== */
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .chip {
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* 尊重减少动效偏好 */
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
+
+  * {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
