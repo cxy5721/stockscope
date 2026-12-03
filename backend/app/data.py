@@ -91,32 +91,49 @@ _FRAME_TTL = 30.0
 
 
 def _spot_frame(market: str):
+    """拉取全市场快照并缓存（含失败负缓存，避免限流时重复请求）。"""
     if ak is None:
         return None
     now = time.time()
     hit = _frame_cache.get(market)
-    if hit and now - hit[0] < _FRAME_TTL:
+    if hit is not None and now - hit[0] < _FRAME_TTL:
         return hit[1]
     try:
         df = ak.stock_zh_a_spot_em() if market == "A股" else ak.stock_us_spot_em()
     except Exception:
-        return None
-    if df is None or df.empty:
-        return None
+        df = None
+    if df is not None and df.empty:
+        df = None
     _frame_cache[market] = (now, df)
     return df
+
+
+# 各市场 OHLC 列名差异（东方财富 A 股与美股口径不同）
+_OHLC_COLS = {
+    "A股": {"open": "今开", "high": "最高", "low": "最低", "prev": "昨收"},
+    "美股": {"open": "开盘价", "high": "最高价", "low": "最低价", "prev": "昨收价"},
+}
 
 
 def _realtime_quote(code: str) -> dict | None:
     if ak is None:
         return None
+    code = code.strip().upper()
     market, currency = _classify(code)
     try:
         df = _spot_frame(market)
         if df is None:
             return None
         code_col = "代码" if "代码" in df.columns else "code"
-        rows = df[df[code_col].astype(str).str.strip() == code]
+        if code_col not in df.columns:
+            return None
+        codes = df[code_col].astype(str).str.strip()
+        if market == "美股":
+            # 东方财富美股代码形如 "105.AAPL"，取小数点后的 ticker 匹配
+            ticker = codes.str.split(".").str[-1].str.upper()
+            rows = df[ticker == code]
+        else:
+            rows = df[codes == code]
         if rows.empty:
             return None
         row = rows.iloc[0]
@@ -127,9 +144,10 @@ def _realtime_quote(code: str) -> dict | None:
             except (TypeError, ValueError):
                 return default
 
+        cols = _OHLC_COLS[market]
         price = num("最新价")
         change_pct = num("涨跌幅")
-        prev_close = num("昨收")
+        prev_close = num(cols["prev"])
         if prev_close == 0:
             prev_close = price
         change = num("涨跌额", round(price - prev_close, 2))
@@ -142,9 +160,9 @@ def _realtime_quote(code: str) -> dict | None:
             "price": price,
             "change": change,
             "change_pct": change_pct,
-            "open": num("今开"),
-            "high": num("最高"),
-            "low": num("最低"),
+            "open": num(cols["open"]),
+            "high": num(cols["high"]),
+            "low": num(cols["low"]),
             "prev_close": prev_close,
             "volume": int(num("成交量")),
             "turnover": num("成交额"),
