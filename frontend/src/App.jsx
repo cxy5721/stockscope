@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Archive from './Archive.jsx';
 import { fetchQuote } from './api.js';
 import { formatPrice, signed, signedPct, formatBig } from './format.js';
 import {
@@ -85,7 +86,7 @@ function QuoteCard({ quote }) {
   );
 }
 
-export default function App() {
+function Quotes() {
   const [code, setCode] = useState('');
   const [fieldError, setFieldError] = useState('');
   const [quote, setQuote] = useState(null);
@@ -144,15 +145,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true" />
-          <span className="brand-name">StockScope</span>
-        </div>
-        <ThemeToggle />
-      </header>
-
+    <>
       <main className="stage">
         <search className="lookup">
           <form className="lookup-form" onSubmit={onSubmit}>
@@ -226,6 +219,24 @@ export default function App() {
       </main>
 
       <div className="visually-hidden" aria-live="polite" ref={announcerRef} />
+    </>
+  );
+}
+
+export default function App() {
+  const params = new URLSearchParams(window.location.search);
+  const quotes = params.get('view') === 'quotes' || params.has('code');
+  return (
+    <div className="app">
+      <header className="topbar sitebar">
+        <a className="brand" href="./" aria-label="StockScope 首页"><span className="brand-mark" aria-hidden="true" />StockScope</a>
+        <nav aria-label="主导航">
+          <a href="./" aria-current={quotes ? undefined : 'page'}>公告</a>
+          <a href="?view=quotes" aria-current={quotes ? 'page' : undefined}>行情</a>
+        </nav>
+        <ThemeToggle />
+      </header>
+      {quotes ? <Quotes /> : <Archive />}
     </div>
   );
 }

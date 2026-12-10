@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import os
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import data
+from . import data, disclosures
 
 app = FastAPI(title="StockScope API", version="1.0.0")
 
@@ -34,3 +34,23 @@ def get_stock(code: str) -> dict:
     if quote is None:
         raise HTTPException(status_code=404, detail="未找到该代码对应的行情")
     return quote
+
+
+
+@app.get("/api/disclosures")
+def search_disclosures(q: str = Query(..., min_length=1, max_length=64)) -> dict:
+    query = q.strip()
+    if not query:
+        raise HTTPException(422, "请输入股票代码、公司简称或关键词")
+    try:
+        return disclosures.search(query)
+    except disclosures.SourceUnavailable:
+        raise HTTPException(503, "巨潮资讯暂时无法连接，请稍后重试")
+
+
+@app.get("/api/disclosures/{announcement_id}")
+def disclosure_detail(announcement_id: str) -> dict:
+    record = disclosures.detail(announcement_id)
+    if not record:
+        raise HTTPException(404, "未找到已归档的公告")
+    return record

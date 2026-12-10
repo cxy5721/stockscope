@@ -1,12 +1,24 @@
-# StockScope · 股票行情查询
+# StockScope · A 股公告与行情
 
-前后端分离的股票行情查询演示项目：前端输入股票代码，FastAPI 后端返回行情，页面展示结果。完整跑通「输入 → 后端 → 展示」链路。
+首页按股票代码、公司简称或标题关键词检索 A 股公告。行情查询由顶部「行情」进入，原有 `?code=AAPL` 链接仍可直达。
 
 ## 线上地址
 
 - 前端：https://stockscope-frontend-3luu.onrender.com
 - 后端 API：https://stockscope-api-xky3.onrender.com （健康检查 `/health`）
 - 代码仓库：https://github.com/cxy5721/stockscope
+
+## 公告采集与验收
+
+浏览器输入 `600519`、`贵州茅台` 或 `回购`。FastAPI 用巨潮资讯 A 股代码表识别代码及简称，通过历史公告检索接口获取最新匹配项，每次最多采集六篇。后端从官方静态站点下载 PDF，保存公告 ID、股票、标题、披露日期、采集时间、来源链接、页数、原始文本和清洗后正文。同一公告以来源 ID 去重；数据库的唯一键也约束并发写入。详情支持清洗后正文、原始文本和并排对照。
+
+本地默认写入 `backend/var/disclosures.sqlite3`，可用 `DISCLOSURE_DB` 更改文件位置。设置 `DISCLOSURE_DATABASE_URL` 可改用 PostgreSQL。Render Blueprint 提供免费 Postgres 绑定；单独创建的服务需在后端环境变量中绑定数据库。免费 Web Service 的本地 SQLite 可能随实例休眠或重新部署而丢失，免费 Postgres 的使用期为 30 天。
+
+首次启动会导入仓库内十二份实际采集的公告，可沿原始 PDF 链接核对。每次检索都会查询上游，若上游不可达，页面明确提示使用本地归档。扫描件、超过 10 MB 或 160 页的 PDF 会跳过并计数。
+
+- [贵州茅台公告列表与正文](evidence/600519-results.png)
+- [同一公告的原始与清洗后文本](evidence/600519-text-comparison.png)
+- 检索接口为 `GET /api/disclosures?q=600519`，全文接口为 `GET /api/disclosures/{公告ID}`。
 
 ## 技术栈
 

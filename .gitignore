@@ -23,3 +23,5 @@ __pycache__/
 # 日志
 *.log
 npm-debug.log*
+
+backend/var/

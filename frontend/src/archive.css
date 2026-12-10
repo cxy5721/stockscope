@@ -1,0 +1,62 @@
+:root { --paper: #18212c; --rule: #36414c; --mint: #a8dfbf; --muted: #adbac6; --pane: #101821; }
+:root[data-theme='light'] { --paper: #fff; --rule: #c8d1d6; --mint: #175a40; --muted: #50616c; --pane: #f3f6f4; }
+.sitebar { padding-inline: max(5vw, calc((100vw - 1480px)/2)); justify-content: flex-start; gap: clamp(1.3rem, 5vw, 5rem); height: 4rem; background: var(--bg); }
+.sitebar a { color: inherit; text-decoration: none; }
+.sitebar .brand { font-size: 1.16rem; letter-spacing: -.04em; }
+.sitebar .brand-mark { width: 18px; height: 20px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--mint) 0 3px, transparent 3px 6px); clip-path: polygon(0 56%,100% 0,100% 100%,0 100%); }
+.sitebar nav { display:flex; gap:1.5rem; height:100%; }
+.sitebar nav a { display:grid; place-items:center; min-width:48px; color:var(--muted); border-block-end:2px solid transparent; font-size:.93rem; }
+.sitebar nav [aria-current] { color: var(--mint); border-color:currentColor; }
+.sitebar .theme-toggle { margin-inline-start:auto; width:48px; height:48px; border:0; background:transparent; }
+.archive { max-width:calc(1480px + 10vw); margin:auto; padding:clamp(1.6rem,3.4vw,3.6rem) 5vw 4rem; }
+.mast { display:flex; align-items:center; justify-content:space-between; gap:1.5rem; margin-block-end:1.65rem; }
+.mast h1 { margin:0; font-weight:650; font-size:clamp(2.1rem,3.8vw,3.7rem); line-height:1.22; letter-spacing:-.055em; }
+.mast search { width:min(30rem,50%); }
+.archive-search { display:flex; align-items:center; gap:.7rem; padding:.2rem .25rem .2rem 1rem; background:var(--pane); border:1px solid var(--rule); border-radius:7px; }
+.archive-search svg { flex-shrink:0; color:var(--muted); }
+.archive-search input { min-width:0; width:100%; border:0; background:transparent; color:var(--text); height:48px; }
+.archive-search button { background:var(--mint); color:#12291c; border:0; border-radius:4px; padding-inline:1.3rem; white-space:nowrap; min-height:48px; font-weight:650; }
+:root[data-theme='light'] .archive-search button { color:white; }
+.archive button { cursor:pointer; }
+.desk { border-block-start:2px solid var(--mint); display:grid; grid-template-columns:minmax(235px,29%) minmax(0,1fr); align-items:start; }
+.results { padding-inline-end:clamp(1rem,2vw,2rem); }
+.list-heading { display:flex; justify-content:space-between; align-items:center; padding:1.25rem 0 .98rem; border-block-end:1px solid var(--rule); }
+.list-heading h2 { font-size:1rem; margin:0; }
+.list-heading span,.row-date,.doc-meta,.provenance,.fetched { font-size:.8rem; color:var(--muted); }
+.results ul { margin:0; list-style:none; padding:0; }
+.results li { border-block-end:1px solid var(--rule); }
+.results li button { width:100%; border:0; background:transparent; color:var(--text); text-align:start; padding:1.05rem .9rem; border-inline-start:3px solid transparent; }
+.results li button[aria-current] { background:var(--paper); border-color:var(--mint); }
+.results li button:hover { background:var(--paper); }
+.results strong { line-height:1.55; font-size:.99rem; font-weight:540; display:block; margin-top:.4rem; }
+.row-date { font-family:var(--font-mono); display:flex; gap:1rem; justify-content:space-between; font-size:.76rem; }
+.reader { background:var(--paper); border:1px solid var(--rule); border-top:none; padding:clamp(1.2rem,3.1vw,3.1rem); min-width:0; }
+.reader-empty { color:var(--muted); min-height:14rem; display:grid; place-items:center; }
+.doc-meta,.provenance { display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; }
+.doc-meta span:first-child { color:var(--mint); font-weight:600; }
+.doc-meta time { margin-left:auto; }
+.document-head h2 { margin:.85rem 0 1rem; font:600 clamp(1.55rem,2.45vw,2.65rem)/1.45 "Songti SC","Noto Serif CJK SC",serif; letter-spacing:-.04em; }
+.provenance { justify-content:space-between; }
+.provenance a { color:var(--mint); text-underline-offset:.25em; min-height:48px; display:inline-flex; align-items:center; }
+.reader-modes { display:flex; flex-wrap:wrap; gap:.8rem; border-block:1px solid var(--rule); margin-top: .65rem; }
+.reader-modes button,.back-list { min-height:48px; border:0; background:transparent; color:var(--muted); font-size:.9rem; }
+.reader-modes button { border-block-end:2px solid transparent; padding-inline:.4rem; }
+.reader-modes [aria-pressed='true'] { color:var(--mint); border-color:currentColor; }
+.reading-body { max-height:68vh; min-height:18rem; overflow:auto; scrollbar-color:var(--rule) transparent; padding-block-end:1rem; }
+.text-view { min-width:0; }
+.text-view h3 { font-size:.85rem; color:var(--muted); font-weight:550; margin:1.4rem 0 .9rem; }
+.text-view p,.text-view pre { overflow-wrap:anywhere; margin:0 0 .65rem; }
+.text-view p { font:1.02rem/1.92 "Songti SC","Noto Serif CJK SC",serif; }
+.text-view pre { white-space:pre-wrap; font: .88rem/1.8 var(--font-mono); color:var(--muted); }
+.comparing .reading-body { display:grid; grid-template-columns:1fr 1fr; gap:1rem; align-items:start; }
+.comparing .text-view + .text-view { border-inline-start:1px solid var(--rule); padding-inline-start:1rem; }
+.fetched { grid-column:1/-1; display:block; margin-top:.9rem; }
+.notices-status:not(:empty) { font-size:.9rem; margin-block:1rem; color:var(--muted); }
+.back-list { display:none; }
+@media (max-width:760px) {
+  .mast { display:grid; gap:1rem; }.mast search { width:100%; }.desk { display:block; }
+  .results { padding:0; }.archive .reader { display:none; }.mobile-open .results,.mobile-open .mast { display:none; }
+  .mobile-open .reader { display:block; }.back-list { display:inline-flex; align-items:center; padding:0; color:var(--mint); }
+  .reading-body { max-height:none; }.sitebar { gap:1rem; }.sitebar nav { gap:.4rem; }
+  .comparing .reading-body { grid-template-columns:1fr; }.comparing .text-view + .text-view { border:0; border-top:1px solid var(--rule); padding:0; }
+}
