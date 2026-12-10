@@ -29,7 +29,7 @@ def main():
             records.append(record)
             print(json.dumps({
                 "title": record["title"], "published_at": record["published"],
-                "url": record["url"], "raw_content": record["raw"][:220],
+                "url": record["url"], "raw_content": record["raw"],
             }, ensure_ascii=False))
     if args.snapshot:
         args.snapshot.write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
