@@ -8,17 +8,39 @@
 - 后端 API：https://stockscope-api-xky3.onrender.com （健康检查 `/health`）
 - 代码仓库：https://github.com/cxy5721/stockscope
 
-## 公告采集与验收
+## A 股场外信息接入与清洗
 
-浏览器输入 `600519`、`贵州茅台` 或 `回购`。FastAPI 用巨潮资讯 A 股代码表识别代码及简称，通过历史公告检索接口获取最新匹配项，每次最多采集六篇。后端从官方静态站点下载 PDF，保存公告 ID、股票、标题、披露日期、采集时间、来源链接、页数、原始文本和清洗后正文。同一公告以来源 ID 去重；数据库的唯一键也约束并发写入。详情支持清洗后正文、原始文本和并排对照。
+首页输入 `600519`、`SH600519`、`600519.SH`、`贵州茅台` 或 `回购`，点击「立即抓取」。FastAPI 使用巨潮资讯的股票目录及公告检索接口定位 PDF，每次最多采集 12 篇。页面显示披露时间、来源、清洗后的摘要和原文 PDF 链接，阅读区可切换清洗后、原始文本与并排对照。相关性排序优先展示标题以检索词开头的公告，随后比较命中次数，最后按披露时间排序。
 
-本地默认写入 `backend/var/disclosures.sqlite3`，可用 `DISCLOSURE_DB` 更改文件位置。设置 `DISCLOSURE_DATABASE_URL` 可改用 PostgreSQL。Render Blueprint 提供免费 Postgres 绑定；单独创建的服务需在后端环境变量中绑定数据库。免费 Web Service 的本地 SQLite 可能随实例休眠或重新部署而丢失，免费 Postgres 的使用期为 30 天。
+数据库同时保存 PDF 的原始提取文本和清洗后正文。清洗压缩多余空白，移除页码、重复页眉页脚和独立的转载声明，并合并明显断开的正文行。去重先匹配来源公告 ID，再用规范化股票代码、标题及披露日生成 SHA-256 唯一键。旧版公告迁移时保留原 ID。抓取失败和跳过重复分开统计，来源只给日期时页面显示日期。
 
-首次启动会导入仓库内十二份实际采集的公告，可沿原始 PDF 链接核对。每次检索都会查询上游，若上游不可达，页面明确提示使用本地归档。扫描件、超过 10 MB 或 160 页的 PDF 会跳过并计数。
+### 三个检查点
 
-- [贵州茅台公告列表与正文](evidence/600519-results.png)
-- [同一公告的原始与清洗后文本](evidence/600519-text-comparison.png)
-- 检索接口为 `GET /api/disclosures?q=600519`，全文接口为 `GET /api/disclosures/{公告ID}`。
+以下命令在安装后端依赖后于 `backend/` 执行。
+
+```bash
+python adapter.py 600519 --snapshot /tmp/stockscope-sample-raw.json
+export DISCLOSURE_DB="$(mktemp -d)/disclosures.sqlite3"
+export DISCLOSURE_SEED=0
+python ingest.py SH600519
+python ingest.py 600519.SH
+```
+
+- CP1 实测 12 条，每条均有标题、披露时间、PDF 链接和原始文本片段。快照保存每条完整原始文本。
+- CP2 以空 SQLite 库实测，第一次新增 12 条，第二次新增 0 条、跳过 12 条，归档总数为 12 条。使用不同公告 ID 插入同标题、同日、同证券的记录也会被唯一索引拦截。
+- CP3 可从前端点「立即抓取」，在同一页查询、切换或对照正文。提交图选用贵州茅台的中期利润分配公告，并展示第二次抓取的去重数字。[课程提交截图](evidence/2024212943_陈馨宜_600519_demo.png)
+
+本地默认使用 `backend/var/disclosures.sqlite3`。可用 `DISCLOSURE_DB` 更改文件位置，用 `DISCLOSURE_DATABASE_URL` 接入 PostgreSQL。Render Blueprint 提供免费 Postgres 绑定，已有独立服务需在后端配置数据库变量。免费 Web Service 上的本地 SQLite 会随实例休眠或重新部署而丢失，免费 Postgres 的使用期为 30 天。
+
+默认初次建库导入上轮留存的 12 条真实公告。可用 `DISCLOSURE_SEED=0` 从空库验收。遇到数据源超时，已归档公告仍可读取。扫描件、超过 10 MB 或 160 页的 PDF 会计入提取失败。
+
+| 接口 | 用途 |
+| --- | --- |
+| `POST /api/intel/fetch` | 传入 JSON `{"query":"600519"}` 触发抓取。返回抓回、新增、重复和正文提取失败的篇数。 |
+| `GET /api/intel?query=600519&source=all&sort=time` | 读取已入库公告，支持 `sort=relevance`。前端使用 `include_text=false` 先读摘要。 |
+| `GET /api/disclosures/{id}` | 按公告 ID 读取完整原始文本和清洗后正文。 |
+
+适配器、存储字段及阅读区交互参考了 [JuFlow](https://github.com/rockbenben/juflow) 的设计。正文用 React 文本节点渲染。
 
 ## 技术栈
 

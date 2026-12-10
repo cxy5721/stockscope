@@ -61,8 +61,9 @@ def list_intel(
     query: str = Query(..., min_length=1, max_length=64),
     source: Literal["all", "cninfo_ann"] = "all",
     sort: Literal["time", "relevance"] = "time",
+    include_text: bool = True,
 ) -> dict:
-    return disclosures.read_archive(validated_query(query), source, sort)
+    return disclosures.read_archive(validated_query(query), source, sort, include_text)
 
 
 @app.get("/api/disclosures")

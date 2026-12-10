@@ -150,7 +150,7 @@ def excerpt(clean):
     return first[:100] + ("…" if len(first) > 100 else "")
 
 
-def read_archive(query, source="all", sort="time"):
+def read_archive(query, source="all", sort="time", include_text=False):
     initialize()
     if source not in ("all", SOURCE):
         return {"total": 0, "items": []}
@@ -167,11 +167,13 @@ def read_archive(query, source="all", sort="time"):
         sort_params = (needle + "%", term)
     with connection() as db:
         total = execute(db, f"SELECT count(*) AS total FROM notices WHERE {where}", params).fetchone()["total"]
-        rows = execute(db, f"SELECT {SUMMARY} FROM notices WHERE {where} ORDER BY {order} LIMIT ?",
+        fields = FIELDS if include_text else SUMMARY
+        rows = execute(db, f"SELECT {fields} FROM notices WHERE {where} ORDER BY {order} LIMIT ?",
                        (*params, *sort_params, LIMIT)).fetchall()
     items = [public_record(row) for row in rows]
     for row in items:
         row["summary"] = excerpt(row.pop("clean"))
+        row.pop("raw", None)
     return {"total": total, "items": items}
 
 

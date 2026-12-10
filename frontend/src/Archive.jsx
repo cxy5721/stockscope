@@ -28,8 +28,8 @@ function Reader({ item, back }) {
   return <article className={'reader ' + (mode === 'compare' ? 'comparing' : '')}>
     <button type="button" onClick={back} className="back-list">← 返回公告列表</button>
     <header className="document-head">
-      <div className="doc-meta"><span>{item.company}</span><span>{item.code}</span><time>{item.published}</time></div>
-      <h2>{item.title}</h2>
+      <div className="doc-meta"><span>{item.company}</span><span>{item.code}</span><PublishedTime item={item} /></div>
+      <h2 tabIndex={-1}>{item.title}</h2>
       <div className="provenance"><span>巨潮资讯网 · {item.pages} 页</span>
         <a href={item.url} target="_blank" rel="noreferrer">查看原始 PDF ↗</a></div>
     </header>
@@ -44,65 +44,142 @@ function Reader({ item, back }) {
   </article>;
 }
 
+function PublishedTime({ item }) {
+  const value = item.published_has_time ? item.published_at : item.published.slice(0, 10);
+  return <time dateTime={value.replace(' ', 'T')} title="巨潮资讯披露时间（北京时间）">{value}</time>;
+}
+
 export default function Archive() {
-  const initial = new URLSearchParams(window.location.search).get('q')?.trim() || '600519';
+  const initial = new URLSearchParams(window.location.search).get('q')?.trim().slice(0, 64) || '600519';
   const [input, setInput] = useState(initial);
-  const [request, setRequest] = useState({ q: initial });
+  const [query, setQuery] = useState(initial);
+  const [sort, setSort] = useState('time');
+  const [revision, setRevision] = useState(0);
   const [result, setResult] = useState(null);
-  const [error, setError] = useState('');
-  const [selected, setSelected] = useState(null);
+  const [stats, setStats] = useState(null);
+  const [isFetching, setIsFetching] = useState(false);
+  const [fetchError, setFetchError] = useState('');
+  const [readError, setReadError] = useState('');
+  const [selectedId, setSelectedId] = useState(null);
   const [opened, setOpened] = useState(false);
   const list = useRef(null);
+  const capture = useRef(null);
+  const field = useRef(null);
+  const selected = result?.items.find(item => item.id === selectedId) ?? result?.items[0];
+
   useEffect(() => {
     const controller = new AbortController();
-    setError(''); setResult(null); setSelected(null); setOpened(false);
-    api('/api/disclosures?q=' + encodeURIComponent(request.q), controller.signal)
-      .then(data => {
-        if (!controller.signal.aborted) {
-          setResult(data); setSelected(data.items[0] || null);
-        }
-      })
-      .catch(err => { if (!controller.signal.aborted) setError(err.message || '公告检索失败，请重试'); });
+    const params = new URLSearchParams({ query, sort, include_text: 'false' });
+    api('/api/intel?' + params, controller.signal)
+      .then(data => { if (!controller.signal.aborted) setResult(data); })
+      .catch(() => { if (!controller.signal.aborted) setReadError('归档读取失败，请重新抓取。'); });
     return () => controller.abort();
-  }, [request]);
-  function submit(e) {
-    e.preventDefault();
-    const q = input.trim();
-    if (q) setRequest({ q });
+  }, [query, sort, revision]);
+
+  useEffect(() => () => capture.current?.abort(), []);
+
+  function validate(event) {
+    event.currentTarget.setCustomValidity(event.currentTarget.value.trim() ? '' : '请输入股票代码或关键词');
+    setInput(event.currentTarget.value);
   }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (capture.current) return;
+    const value = input.trim();
+    if (!value) {
+      field.current.setCustomValidity('请输入股票代码或关键词');
+      field.current.reportValidity();
+      return;
+    }
+    const controller = new AbortController();
+    capture.current = controller;
+    setIsFetching(true);
+    setStats(null);
+    setFetchError('');
+    setReadError('');
+    let nextQuery = value;
+    try {
+      const data = await api('/api/intel/fetch', controller.signal, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: value }),
+      });
+      if (controller.signal.aborted) return;
+      nextQuery = data.query;
+      setInput(data.query);
+      setStats(data);
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      setFetchError(error instanceof TypeError ? '无法连接服务，请稍后重试。' : error.message);
+    } finally {
+      if (!controller.signal.aborted) {
+        capture.current = null;
+        if (nextQuery !== query) {
+          setResult(null);
+          setSelectedId(null);
+        }
+        setQuery(nextQuery);
+        setRevision(previous => previous + 1);
+        setIsFetching(false);
+      }
+    }
+  }
+
   function select(item) {
-    setSelected(item); setOpened(true);
-    if (window.matchMedia('(max-width: 760px)').matches) window.scrollTo(0, 0);
+    setSelectedId(item.id);
+    setOpened(true);
+    if (window.matchMedia('(max-width: 760px)').matches) {
+      window.scrollTo(0, 0);
+      requestAnimationFrame(() => document.querySelector('.document-head h2')?.focus({ preventScroll: true }));
+    }
   }
+
   function back() {
     setOpened(false);
     requestAnimationFrame(() => list.current?.querySelector('[aria-current="true"]')?.focus());
   }
+
   return <main className={'archive ' + (opened ? 'mobile-open' : '')}>
     <div className="mast">
       <h1>公告检索</h1>
       <search><form onSubmit={submit} className="archive-search">
         <IconSearch size={19} /><label className="visually-hidden" htmlFor="archive-q">股票代码、公司简称或公告关键词</label>
-        <input id="archive-q" type="search" value={input} required maxLength={64}
-          placeholder="股票代码、简称或关键词" onChange={e => setInput(e.target.value)}
-          title="股票代码、公司简称或公告关键词" enterKeyHint="search" />
-        <button type="submit">检索</button>
+        <input ref={field} id="archive-q" name="query" type="search" value={input} required maxLength={64}
+          placeholder="股票代码、简称或关键词" onChange={validate} readOnly={isFetching} enterKeyHint="search" />
+        <button type="submit" aria-disabled={isFetching}>{isFetching ? '抓取中…' : '立即抓取'}</button>
       </form></search>
     </div>
     <div className="desk">
       <aside className="results" ref={list} aria-label="公告列表">
-        <div className="list-heading"><h2>检索结果</h2><span>{result ? result.items.length + ' 篇' : '…'}</span></div>
-        <div className="notices-status" role="status">{error || (!result ? '正在检索巨潮资讯…' :
-          [result.cached && '数据源暂不可用，显示已归档公告。', result.skipped > 0 && `有 ${result.skipped} 篇 PDF 暂未能提取，已保留可读结果。`,
-          !result.items.length && '未找到可读公告，试试公司简称或其他关键词。'].filter(Boolean).join(' '))}</div>
-        <ul>{result?.items.map(item => <li key={item.id}><button type="button"
-          aria-current={selected?.id === item.id ? 'true' : undefined} onClick={() => select(item)}>
-          <span className="row-date">{item.published}<span>{item.code}</span></span>
-          <strong>{item.title}</strong>
-        </button></li>)}</ul>
+        <div className="list-heading">
+          <h2>归档公告 <span>{result ? result.total + ' 篇' : ''}</span></h2>
+          <label><span className="visually-hidden">排序方式</span><select value={sort} onChange={event => {
+            setReadError('');
+            setSort(event.target.value);
+          }}><option value="time">按时间</option><option value="relevance">按相关性</option></select></label>
+        </div>
+        <div className="notices-status" role="status">
+          {isFetching ? '正在从巨潮资讯抓取公告…' : fetchError || readError ||
+            (stats && <div className="capture-stats"><span>抓取 <b>{stats.fetched}</b></span>
+              <span>新增 <b>{stats.inserted}</b></span><span>跳过重复 <b>{stats.skipped}</b></span>
+              {stats.failed > 0 && <span>提取失败 <b>{stats.failed}</b></span>}</div>) ||
+            (!result && '正在读取归档…')}
+        </div>
+        {result && !result.items.length && <p className="archive-empty">暂无匹配公告。试试其他股票代码或关键词。</p>}
+        <ul>{result?.items.map(item => <li key={item.id} className={selected?.id === item.id ? 'current' : ''}>
+          <div className="row-date"><PublishedTime item={item} /><span>{item.code}</span></div>
+          <a className="notice-title" href={item.url} target="_blank" rel="noreferrer">{item.title} <span aria-hidden="true">↗</span></a>
+          <p className="notice-summary">{item.summary}</p>
+          <div className="notice-actions">
+            <span>巨潮资讯</span>
+            <button type="button" aria-label={'阅读正文：' + item.title}
+              aria-current={selected?.id === item.id ? 'true' : undefined} onClick={() => select(item)}>阅读正文</button>
+          </div>
+        </li>)}</ul>
       </aside>
       {selected ? <Reader key={selected.id} item={selected} back={back} /> :
-        <div className="reader reader-empty">{result || error ? '选择公告阅读正文' : '正在准备公告列表…'}</div>}
+        <div className="reader reader-empty">选择公告阅读正文</div>}
     </div>
   </main>;
 }
