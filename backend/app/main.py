@@ -2,15 +2,17 @@
 from __future__ import annotations
 
 import os
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 
 from . import data, disclosures
 
 app = FastAPI(title="StockScope API", version="1.0.0")
 
-# 公共只读接口，默认允许所有来源；如需限制，设置 FRONTEND_ORIGINS（逗号分隔）
+# 公共查询与公告采集接口，默认允许所有来源；如需限制，设置 FRONTEND_ORIGINS（逗号分隔）
 _origins = os.getenv("FRONTEND_ORIGINS", "").strip()
 origins = [o.strip() for o in _origins.split(",") if o.strip()] or ["*"]
 
@@ -35,13 +37,37 @@ def get_stock(code: str) -> dict:
         raise HTTPException(status_code=404, detail="未找到该代码对应的行情")
     return quote
 
+class FetchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=64)
+
+
+def validated_query(value: str) -> str:
+    query = disclosures.normalize_query(value)
+    if not query:
+        raise HTTPException(422, "请输入股票代码、公司简称或关键词")
+    return query
+
+
+@app.post("/api/intel/fetch")
+def fetch_intel(request: FetchRequest) -> dict:
+    try:
+        return disclosures.fetch(validated_query(request.query))
+    except disclosures.SourceUnavailable:
+        raise HTTPException(503, "巨潮资讯暂时无法连接，可继续查看已有归档")
+
+
+@app.get("/api/intel")
+def list_intel(
+    query: str = Query(..., min_length=1, max_length=64),
+    source: Literal["all", "cninfo_ann"] = "all",
+    sort: Literal["time", "relevance"] = "time",
+) -> dict:
+    return disclosures.read_archive(validated_query(query), source, sort)
 
 
 @app.get("/api/disclosures")
 def search_disclosures(q: str = Query(..., min_length=1, max_length=64)) -> dict:
-    query = q.strip()
-    if not query:
-        raise HTTPException(422, "请输入股票代码、公司简称或关键词")
+    query = validated_query(q)
     try:
         return disclosures.search(query)
     except disclosures.SourceUnavailable:
