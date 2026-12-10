@@ -1,10 +1,7 @@
 """CNINFO A-share disclosures: source retrieval, conservative cleaning and archive."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
 from functools import lru_cache
-from html import unescape
-from io import BytesIO
 import json
 import logging
 import os
@@ -13,17 +10,13 @@ import re
 import sqlite3
 
 import requests
-from pypdf import PdfReader
 
-BASE = "https://www.cninfo.com.cn"
-STATIC = "https://static.cninfo.com.cn/"
-TZ = timezone(timedelta(hours=8))
+from .cninfo import discover, extract, LIMIT, normalize_query
 DB = Path(os.getenv("DISCLOSURE_DB", Path(__file__).resolve().parents[1] / "var" / "disclosures.sqlite3"))
 DATABASE_URL = os.getenv("DISCLOSURE_DATABASE_URL")
 SEED = Path(__file__).with_name("disclosure_sample.json")
 FIELDS = "id,code,company,title,published,url,fetched,pages,raw,clean"
 SUMMARY = "id,code,company,title,published,url,fetched,pages"
-LIMIT = 6
 log = logging.getLogger(__name__)
 
 
@@ -71,50 +64,6 @@ def initialize():
     return True
 
 
-def headers():
-    return {"User-Agent": "StockScope-CourseProject/2.0", "Referer": BASE + "/"}
-
-
-@lru_cache(maxsize=2)
-def directory(day):
-    res = requests.get(BASE + "/new/data/szse_stock.json", headers=headers(), timeout=(4, 8))
-    res.raise_for_status()
-    return [s for s in res.json()["stockList"] if s.get("category") == "A股"]
-
-
-def discover(query):
-    stocks = directory(datetime.now(TZ).date())
-    stock = next((s for s in stocks if query in (s["code"], s["zwjc"])), None)
-    if query.isdigit() and stock is None:
-        return []
-    form = {"tabName": "fulltext", "column": "szse", "pageNum": 1, "pageSize": 24,
-            "sortName": "time", "sortType": "desc", "isHLtitle": "false"}
-    if stock:
-        form["stock"] = stock["code"] + "," + stock["orgId"]
-    else:
-        form["searchkey"] = query
-    res = requests.post(BASE + "/new/hisAnnouncement/query", data=form, headers=headers(), timeout=(4, 12))
-    res.raise_for_status()
-    rows = res.json()["announcements"] or []
-    codes = {s["code"] for s in stocks}
-    records = {}
-    for item in rows:
-        code = item["secCode"]
-        title = unescape(re.sub("<[^>]*>", "", item["announcementTitle"])).strip()
-        path = item.get("adjunctUrl") or ""
-        if (code not in codes or (stock and stock["code"] != code)
-                or (not stock and query.casefold() not in title.casefold())
-                or not re.fullmatch(r"finalpage/[\d-]+/[\w.-]+\.pdf", path, re.I)):
-            continue
-        key = str(item["announcementId"])
-        records[key] = dict(id=key, code=code, company=item["secName"], title=title,
-                            published=datetime.fromtimestamp(item["announcementTime"] / 1000, TZ).date().isoformat(),
-                            url=STATIC + path)
-        if len(records) >= LIMIT:
-            break
-    return list(records.values())
-
-
 def clean_pages(pages):
     """Keep numbers and table rows intact. Join wrapped prose, remove page furniture."""
     cleaned = []
@@ -148,26 +97,6 @@ def clean_pages(pages):
     return "\n\n".join(cleaned)
 
 
-def extract(record):
-    with requests.get(record["url"], headers=headers(), timeout=(4, 12), stream=True) as res:
-        res.raise_for_status()
-        buf = BytesIO()
-        for chunk in res.iter_content(65536):
-            buf.write(chunk)
-            if buf.tell() > 10_000_000:
-                raise ValueError("PDF 超过单篇大小限制")
-    buf.seek(0)
-    pdf = PdfReader(buf, strict=False)
-    if len(pdf.pages) > 160:
-        raise ValueError("PDF 超过单篇页数限制")
-    pages = [page.extract_text() or "" for page in pdf.pages]
-    clean = clean_pages(pages)
-    if len(clean) < 24:
-        raise ValueError("PDF 未提供可提取的正文")
-    return dict(record, pages=len(pages), fetched=datetime.now(TZ).isoformat(timespec="seconds"),
-                raw="\n\f\n".join(pages), clean=clean)
-
-
 def archived(query):
     with connection() as db:
         needle = query.lower().replace("!", "!!").replace("%", "!%").replace("_", "!_")
@@ -183,6 +112,7 @@ def ingest(record):
             if execute(db, "SELECT 1 FROM notices WHERE id=?", (record["id"],)).fetchone():
                 return True
         full = extract(record)
+        full["clean"] = clean_pages(full["raw"].split("\n\f\n"))
         with connection() as db:
             insert(db, full)
         return True
@@ -196,9 +126,10 @@ workers = ThreadPoolExecutor(max_workers=3)
 
 
 def search(query):
+    query = normalize_query(query)
     initialize()
     try:
-        records = discover(query)
+        records = discover(normalize_query(query), LIMIT)
     except (requests.RequestException, KeyError, TypeError, ValueError):
         items = archived(query)
         if not items:
