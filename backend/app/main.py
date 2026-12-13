@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from . import data, disclosures
+from . import data, disclosures, market
 
 app = FastAPI(title="StockScope API", version="1.0.0")
 
@@ -81,3 +81,13 @@ def disclosure_detail(announcement_id: str) -> dict:
     if not record:
         raise HTTPException(404, "未找到已归档的公告")
     return record
+
+
+@app.get("/api/market/{code}")
+def prices(code: str, period: Literal["minute", "day", "week", "month"] = "day") -> dict:
+    try:
+        return market.market(code, period)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except market.Unavailable as exc:
+        raise HTTPException(503, "未获取到行情，请核对股票代码或稍后重试") from exc
