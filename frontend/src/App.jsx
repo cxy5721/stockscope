@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import Archive from './Archive.jsx';
 import { fetchQuote } from './api.js';
 import { formatPrice, signed, signedPct, formatBig } from './format.js';
@@ -12,10 +12,9 @@ import {
 
 const EXAMPLES = ['AAPL', 'TSLA', 'NVDA', '600519', '000001'];
 
-function ThemeToggle() {
-  const [theme, setTheme] = useState(
-    () => document.documentElement.dataset.theme || 'dark',
-  );
+const Market = lazy(() => import('./Market.jsx'));
+
+function ThemeToggle({ theme, setTheme }) {
 
   function toggle() {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -104,6 +103,10 @@ function Quotes() {
     if (!value) {
       setFieldError('请输入股票代码');
       inputRef.current?.focus();
+      return;
+    }
+    if (/^[0-9]{6}$/.test(value)) {
+      window.location.assign('?view=quotes&code=' + value);
       return;
     }
     setFieldError('');
@@ -225,18 +228,53 @@ function Quotes() {
 
 export default function App() {
   const params = new URLSearchParams(window.location.search);
+  const [theme, setTheme] = useState(document.documentElement.dataset.theme || 'dark');
+  const [code, setCode] = useState(params.get('code') || '600519');
   const quotes = params.get('view') === 'quotes' || params.has('code');
+  const legacy = quotes && /^[a-z]+$/i.test(code);
+  const dashboard = quotes && !legacy;
+  const [revision, setRevision] = useState(0);
+  const [invalid, setInvalid] = useState(false);
+
+  function search(event) {
+    event.preventDefault();
+    const field = event.currentTarget.elements.code;
+    const next = field.value.trim();
+    if (!/^[0-9]{6}$/.test(next)) {
+      setInvalid(true);
+      field.focus();
+      return;
+    }
+    field.blur();
+    setCode(next);
+    setRevision(value => value + 1);
+    window.history.replaceState(null, '', '?view=quotes&code=' + next);
+  }
+
   return (
-    <div className="app">
+    <div className={dashboard ? 'app terminal' : 'app'}>
       <header className="topbar sitebar">
         <a className="brand" href="./" aria-label="StockScope 首页"><span className="brand-mark" aria-hidden="true" />StockScope</a>
         <nav aria-label="主导航">
-          <a href="./" aria-current={quotes ? undefined : 'page'}>公告</a>
           <a href="?view=quotes" aria-current={quotes ? 'page' : undefined}>行情</a>
+          <a href={dashboard ? './?q=' + encodeURIComponent(code) : './'} aria-current={quotes ? undefined : 'page'}>公告</a>
         </nav>
-        <ThemeToggle />
+        {dashboard && <search>
+          <form onSubmit={search} noValidate>
+            <label className="visually-hidden" htmlFor="stock-code">六位 A 股代码</label>
+            <input name="code" id="stock-code" required pattern="[0-9]{6}" inputMode="numeric"
+              placeholder="搜索 A 股代码" enterKeyHint="search" autoComplete="off"
+              aria-invalid={invalid} aria-describedby={invalid ? 'bad-code' : undefined}
+              onChange={() => setInvalid(false)} onFocus={event => event.target.select()} />
+            <button aria-label="查询行情" type="submit"><IconSearch /></button>
+            {invalid && <span id="bad-code" role="alert">请输入六位股票代码</span>}
+          </form>
+        </search>}
+        <ThemeToggle theme={theme} setTheme={setTheme} />
       </header>
-      {quotes ? <Quotes /> : <Archive />}
+      {dashboard ? <Suspense fallback={<p className="market-status" role="status">正在加载看板…</p>}>
+        <Market key={code + ':' + revision} code={code} theme={theme} />
+      </Suspense> : legacy ? <Quotes /> : <Archive />}
     </div>
   );
 }

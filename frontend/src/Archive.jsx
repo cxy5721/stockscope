@@ -172,7 +172,7 @@ export default function Archive() {
           <a className="notice-title" href={item.url} target="_blank" rel="noreferrer">{item.title} <span aria-hidden="true">↗</span></a>
           <p className="notice-summary">{item.summary}</p>
           <div className="notice-actions">
-            <span>巨潮资讯</span>
+            <a className="to-market" href={`?view=quotes&code=${item.code}`}>查看行情 ↗</a>
             <button type="button" aria-label={'阅读正文：' + item.title}
               aria-current={selected?.id === item.id ? 'true' : undefined} onClick={() => select(item)}>阅读正文</button>
           </div>

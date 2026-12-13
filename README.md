@@ -1,12 +1,29 @@
 # StockScope · A 股公告与行情
 
-首页按股票代码、公司简称或标题关键词检索 A 股公告。行情查询由顶部「行情」进入，原有 `?code=AAPL` 链接仍可直达。
+[打开交互式行情看板 · 贵州茅台](https://stockscope-frontend-3luu.onrender.com/?view=quotes&code=600519)　|　[平安银行](https://stockscope-frontend-3luu.onrender.com/?view=quotes&code=000001)　|　[公告归档](https://stockscope-frontend-3luu.onrender.com/)
 
 ## 线上地址
 
 - 前端：https://stockscope-frontend-3luu.onrender.com
 - 后端 API：https://stockscope-api-xky3.onrender.com （健康检查 `/health`）
 - 代码仓库：https://github.com/cxy5721/stockscope
+
+## A 股交互式行情看板
+
+在「行情」输入六位股票代码，默认展示贵州茅台近六个月的日 K。切换分时、日 K、周 K、月 K，点击时间范围可还原视图。鼠标滚轮缩放，拖动平移，十字线联动价格、成交量及 MACD。点击「告」查看已归档公告摘要与原始 PDF，非交易日公告落在下一根可用的 K 线上。相邻标记在缩小时合并，详情保留每条公告的披露日。未归档的股票可从「公告」页抓取后返回。
+
+`GET /api/market/600519?period=day` 支持 `day`、`week`、`month`、`minute`，返回 `bars`、来源、抓取时间与缓存状态。日线优先使用 [AKShare](https://akshare.akfamily.xyz/data/stock/stock.html) 的腾讯证券接口，按不复权价格计算，周月线按首开、末收、最高、最低、成交量求和聚合。分时使用新浪财经最近一个交易日的一分钟价格与成交量。日线备用源为新浪财经，分时备用源为腾讯证券。价格单位为元，成交量为股，时间均为北京时间。腾讯日线按手换算，可能与分钟加总略有差异。顶部显示最新交易日行情，图表下方分别列出行情截止时间和抓取时间。
+
+日线与分时按股票分别缓存 180 秒与 60 秒。刷新会重新请求后端，并在缓存到期后更新上游数据。上游有延迟，不保证逐笔实时。双源失败时仅使用带时间标记的同股真实缓存，进程重启后缓存失效，无可用行情时返回错误。
+
+FastAPI 在截取显示区间前计算指标，窗口不足时均线及布林带保留空值。分时图按当日分钟序列计算。
+
+- MA 为最近 5、10、20 根收盘价的算术平均值。
+- BOLL 中轨为 MA20，上下轨为中轨加减两倍总体标准差。两组主图指标可分别开关。
+- MACD 副图中 DIF 为 EMA12 减 EMA26，DEA 为 DIF 的 EMA9，柱值为 2 × (DIF − DEA)。快慢均线以首个收盘价初始化。
+- 日成交量达到前 20 个交易日平均值的两倍时显示菱形，不将当日计入基准。
+
+在 `backend` 运行 `python -m unittest -v test_market`，检查指标、时间聚合、分时去重、代码校验与故障回退。
 
 ## A 股场外信息接入与清洗
 
@@ -46,16 +63,13 @@ python ingest.py 600519.SH
 
 | 层 | 技术 |
 | --- | --- |
-| 前端 | React 18 + Vite 5（暗黑金融风，遵循 Google Modern Web Guidance） |
-| 后端 | FastAPI + Uvicorn（数据适配层：Mock 为主 + 可选 akshare 真实行情） |
+| 前端 | React 18 + Vite 5 + Apache ECharts 6（暗黑金融风，遵循 Google Modern Web Guidance） |
+| 后端 | FastAPI + Uvicorn + AKShare |
 | 部署 | Render（后端 Web Service + 前端静态站点，均免费） |
 
-## 数据方案
+## 旧版快照接口
 
-后端 `backend/app/data.py` 实现「数据适配层」：
-
-- **Mock（默认）**：内置 AAPL / TSLA / NVDA / MSFT / 600519 / 000001 / 300750 等演示标的；未知代码按哈希生成确定性行情，保证任意输入都能返回数据。
-- **真实行情（可选）**：`pip install akshare` 后，`DATA_SOURCE=auto`（默认）会优先尝试 akshare 拉取实时行情，失败自动回退 Mock；`DATA_SOURCE=real` 不回退；`DATA_SOURCE=mock` 恒用 Mock。
+首轮作业的 `/api/stock/{code}` 和 `?code=AAPL` 仍保留演示模式，可返回标明来源的 Mock 快照。`DATA_SOURCE` 仅影响该旧版接口。A 股看板只从 `/api/market` 读取真实数据。
 
 ## 本地启动
 
@@ -65,7 +79,7 @@ python ingest.py 600519.SH
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt   # 可选：pip install akshare 启用真实行情
+pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
@@ -112,7 +126,8 @@ stock-scope/
 ├── backend/            # FastAPI 后端
 │   ├── app/
 │   │   ├── main.py     # 路由 + CORS
-│   │   ├── data.py     # Mock + akshare 数据适配层
+│   │   ├── market.py   # 真实行情与量化指标
+│   │   ├── data.py     # 旧版快照
 │   │   └── models.py   # Pydantic 模型
 │   └── requirements.txt
 ├── frontend/           # React + Vite 前端

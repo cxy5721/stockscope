@@ -77,3 +77,4 @@
 .capture-stats { justify-content: flex-start; gap: .7rem 1rem; font-size: .8rem; }
 .capture-stats b { font: 600 .9rem var(--font-mono); color: var(--mint); }
 .archive-empty { color: var(--muted); font-size: .9rem; }
+.to-market { color:var(--mint); text-decoration:none; display:inline-flex; align-items:center; min-height:48px; }
